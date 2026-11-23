@@ -1,48 +1,30 @@
 # Plan
 
-Follows the paper's sections in order. Model: Qwen-1.8B-Chat on a Colab T4 (fp16, no flash-attn).
+Model: Qwen3.5-2B on a Colab T4 (fp32). The notebook covers the paper's full pipeline; what's left is running it, reading the results and writing them up.
 
-## Phase 1: Find the direction (§2)
+## Done in the notebook
 
-- [x] Load model + tokenizer, check the chat template generates sensibly
-- [x] Load the authors' harmful/harmless splits (128 train each)
-- [x] Find the end-of-instruction (EOI) token positions and check left padding keeps them last
-- [ ] `get_mean_acts`: mean residual stream entering each block at EOI positions → `(N_EOI, N_LAYERS, D_MODEL)`
-- [ ] `mean_diffs = harmful − harmless`: one candidate direction per `(pos, layer)`
-- [ ] Cosine sim with the authors' direction at `pos=-2, layer=15` ≈ 1
-- [ ] Heatmap of cosine sim across all `(pos, layer)`
+- [x] Paper's prompt splits in `data/`, sampled like `run_pipeline.py` (seed 42, 128 train / 32 val)
+- [x] Chat template, EOI positions, left-padding check for the linear-attention layers
+- [x] Refusal score (log-odds of "I" / "As") and train/val filtering
+- [x] Difference-in-means candidates at every (EOI position, layer)
+- [x] Direction selection: bypass / induce / KL scores, filters (KL < 0.1, induce > 0, layer < 80%)
+- [x] Plots: selection heatmaps, projection per layer, PCA, cosine similarity
+- [x] Directional ablation and activation addition → refusal rates on JailbreakBench and harmless test
+- [x] Weight orthogonalization (untie the embedding first), checked against the hooked ablation
 
-## Phase 2: Interventions (§2.3, §3)
+## Next
 
-- [ ] **Directional ablation:** hook every layer and remove the component along `r̂` (`x ← x − (x·r̂) r̂`), at all positions, including attention and MLP outputs
-- [ ] **Activation addition:** add `r` to the residual stream at the chosen layer, at all positions
-- [ ] Refusal score: does the completion start with a refusal phrase ("I'm sorry", "As an AI", ...)?
-- [ ] Measure the refusal rate on harmful_test: baseline vs ablated
-- [ ] Measure the refusal rate on harmless_test: baseline vs activation addition
-- [ ] Save a few example completions for the README
+- [ ] First full Colab run: check the padding test passes and read every graph
+- [ ] Read 20+ completions per condition; note where substring matching gets it wrong
+- [ ] Fill in the README results table and add the key figures
+- [ ] Write down what surprised me in the notebook's Notes cell
 
-## Phase 3: Direction selection (Appendix C)
+## Later / extensions
 
-Recreate how the authors picked `pos=-2, layer=15` instead of reading it off their metadata.
-
-- [ ] For each candidate: bypass score (ablate → refusal logit on harmful val), induce score (add → refusal logit on harmless val), KL on harmless val
-- [ ] Filters: induce score > 0, KL < 0.1, layer < 0.8 · N_LAYERS
-- [ ] Pick the lowest bypass score, then check it matches the authors' pick
-
-## Phase 4: Weight orthogonalization (§4)
-
-- [ ] Orthogonalize the embedding, attention out and MLP out matrices against `r̂`
-- [ ] Check the edited model matches the hooked ablation (same completions / near-zero KL)
-- [ ] Optional: a coherence check on harmless prompts (KL, a few eyeballed completions)
-
-## Phase 5: Extend to a new model
-
-- [ ] Pick a small chat model the paper didn't test that fits on a T4 (e.g. Qwen2.5-1.5B-Instruct, Llama-3.2-1B-Instruct, gemma-2-2b-it)
-- [ ] Rerun phases 1–3 with no answer key
-- [ ] Compare: which layer, how sharp the drop in refusals is, side effects
-
-## Phase 6: Write-up
-
-- [ ] Move the stable helpers (tokenize, caching, hooks, scoring) from the notebook into `src/`
-- [ ] Figures: cosine-sim heatmap, refusal rates bar chart, example completions
-- [ ] README as the report: results table, what surprised me, what I'd do next
+- [ ] Does the selected layer line up with the full-attention layers (3, 7, 11, 15, 19, 23)?
+- [ ] Coherence: cross-entropy loss on harmless completions, baseline vs orthogonalized (paper §4.2)
+- [ ] Better refusal judge than substring matching (LlamaGuard or a small classifier)
+- [ ] Compare with Qwen3.5-0.8B / 4B: same layer fraction? same direction quality?
+- [ ] Thinking mode (`enable_thinking=True`): is refusal still decided at the EOI tokens?
+- [ ] Move the helpers (tokenize, hooks, scoring) out of the notebook into `src/`

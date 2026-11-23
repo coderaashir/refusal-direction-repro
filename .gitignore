@@ -8,3 +8,6 @@ refusal_direction/
 # model weights / large caches
 *.pt
 *.safetensors
+# notebook outputs written next to the notebook when run locally
+notebooks/figures/
+notebooks/results/
