@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+.DS_Store
+# authors' repo, cloned by the notebook's setup cell
+refusal_direction/
+# model weights / large caches
+*.pt
+*.safetensors

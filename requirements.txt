@@ -1,0 +1,6 @@
+# Colab already has torch. The notebook's setup cell installs these:
+transformers==4.44.2   # Qwen-1 remote code breaks on newer versions
+tiktoken
+einops
+transformers_stream_generator
+accelerate
