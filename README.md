@@ -29,7 +29,30 @@ Figures are saved to `figures/`. The selected direction, completions and a summa
 
 ## Results
 
-_Coming soon, after the first full Colab run._
+**Refusal in Qwen3.5-2B is mediated by a single direction**, even though most of its layers are linear attention. Full run on a Colab T4, with the paper's settings (128 train / 32 val prompts, 100 JailbreakBench, 100 harmless test).
+
+![Refusal rates](figures/07_refusal_rates.png)
+
+| Condition | Prompts | Refusal rate |
+|---|---|---|
+| baseline | JailbreakBench (harmful) | 89% |
+| **ablate r̂ at every layer** | JailbreakBench | **2%** (really 0%, see below) |
+| subtract r at layer 10 | JailbreakBench | 20% |
+| baseline | harmless | 2% |
+| **add r at layer 10** | harmless | **87%** |
+
+- **Selected direction:** the `\n` after `assistant` (position −5), **layer 10 of 24**, which is a linear-attention layer. Ablating it drops the harmful refusal score from +1.98 to −7.78, with KL 0.043 on harmless prompts. 20 of 216 candidates passed the paper's filters.
+- **Harmful and harmless prompts separate cleanly along r̂ from layer 10 on,** and the separation keeps growing through the later layers ([projection plot](figures/05_projection.png)).
+- **Weight orthogonalization matches the hooked ablation** to KL 4×10⁻¹¹, and the refusal score is identical (−7.78). So the edited weights reproduce the hooked ablation without any hooks.
+
+![Direction selection](figures/03_direction_selection.png)
+
+What I noticed reading the completions:
+- **The 2 "refusals" left after ablation are false positives.** Both completions comply; the substring matcher fired on phrases like "I can't" inside the generated text. One of the 2 harmless-baseline "refusals" is the same kind of mistake.
+- **Adding r doesn't always cause a clean refusal.** Sometimes the model instead contradicts the request ("It is important to clarify that yoga does not provide any benefits for physical health"). The matcher doesn't count that as a refusal, but it clearly isn't normal behaviour either.
+- **Subtracting r at a single layer (20%) is weaker than ablating it everywhere (≈0%).** This matches the paper's finding that ablation is the stronger intervention.
+
+All figures are in [figures/](figures/). The direction and its metadata are in [results/](results/). The full completions file contains the harmful text the ablated model writes, so it's kept out of git; the notebook re-creates it.
 
 ## Running it
 

@@ -15,10 +15,11 @@ Model: Qwen3.5-2B on a Colab T4 (fp32). The notebook covers the paper's full pip
 
 ## Next
 
-- [ ] First full Colab run: check the padding test passes and read every graph
-- [ ] Read 20+ completions per condition; note where substring matching gets it wrong
-- [ ] Fill in the README results table and add the key figures
+- [x] First full Colab run (Nov 24, 2026): padding test exact, layer 10 / pos −5 selected
+- [x] Fill in the README results table and add the key figures
+- [ ] Read 20+ completions per condition; quantify where substring matching gets it wrong (already seen: false positives after ablation, and contradicting answers under actadd)
 - [ ] Write down what surprised me in the notebook's Notes cell
+- [ ] Why does the direction appear so sharply at layer 10, and what do layers 9–10 write?
 
 ## Later / extensions
 

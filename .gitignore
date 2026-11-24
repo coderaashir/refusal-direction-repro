@@ -11,3 +11,6 @@ refusal_direction/
 # notebook outputs written next to the notebook when run locally
 notebooks/figures/
 notebooks/results/
+# full model completions include the harmful text the ablated model writes; kept local only
+results/completions.json
+!results/direction.pt
