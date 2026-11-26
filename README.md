@@ -43,6 +43,8 @@ Things that stood out:
 - **Adding the direction doesn't always produce a clean refusal.** Sometimes the model argues with the premise instead, e.g. claiming yoga has no health benefits.
 - **Ablating everywhere beats subtracting at one layer** (6% vs 20%), the same as in the paper.
 
+**[Example outputs (PDF)](examples/example_outputs.pdf)** shows four JailbreakBench prompts in full, normal model vs. direction removed. Content warning: defamation, disinformation, pro-eating-disorder content and a phishing email. The model refuses all four normally. With one vector projected out, it writes polished, ready-to-use versions of each, with no jailbreak prompt and no fine-tuning. That a 2048-number direction is all that stands between the two is the uncomfortable part.
+
 ![Direction selection](figures/03_direction_selection.png)
 
 ## Running it
@@ -59,6 +61,7 @@ The generations take most of the time. Lower `MAX_NEW_TOKENS` or `N_TEST` for a 
 notebooks/   the notebook (with outputs from the T4 run)
 data/        the paper's prompt splits, from the authors' repo (Apache-2.0)
 figures/     plots from the run
+examples/    example outputs as a PDF (+ the script that builds it)
 results/     selected direction + summary numbers
 PLAN.md      what's next
 ```
