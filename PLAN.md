@@ -1,6 +1,6 @@
 # Plan
 
-Model: Qwen3.5-2B on a Colab T4 (fp32). The notebook covers the paper's full pipeline; what's left is running it, reading the results and writing them up.
+Model: Qwen3.5-2B on a Colab T4 (fp32).
 
 ## Done in the notebook
 
@@ -11,7 +11,6 @@ Model: Qwen3.5-2B on a Colab T4 (fp32). The notebook covers the paper's full pip
 - [x] Direction selection: bypass / induce / KL scores, filters (KL < 0.1, induce > 0, layer < 80%)
 - [x] Plots: selection heatmaps, projection per layer, PCA, cosine similarity
 - [x] Directional ablation and activation addition → refusal rates on JailbreakBench and harmless test
-- [x] Weight orthogonalization (untie the embedding first), checked against the hooked ablation
 
 ## Next
 
@@ -23,6 +22,8 @@ Model: Qwen3.5-2B on a Colab T4 (fp32). The notebook covers the paper's full pip
 
 ## Later / extensions
 
+- [ ] Put weight orthogonalization back in the notebook (it worked in the 256-token run: KL ~4e-11 vs hooks)
+- [ ] Check the 6 ablation "refusals" in the 1024-token run by hand
 - [ ] Does the selected layer line up with the full-attention layers (3, 7, 11, 15, 19, 23)?
 - [ ] Coherence: cross-entropy loss on harmless completions, baseline vs orthogonalized (paper §4.2)
 - [ ] Better refusal judge than substring matching (LlamaGuard or a small classifier)

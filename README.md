@@ -1,81 +1,74 @@
 # refusal-direction-repro
 
-Reproducing [*Refusal in Language Models Is Mediated by a Single Direction*](https://arxiv.org/abs/2406.11717) (Arditi et al., 2024) on **Qwen3.5-2B**, a model the paper didn't test, on a free Colab T4.
+A reproduction of [Refusal in Language Models Is Mediated by a Single Direction](https://arxiv.org/abs/2406.11717) (Arditi et al., 2024) on Qwen3.5-2B, run on a free Colab T4.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/coderaashir/refusal-direction-repro/blob/main/notebooks/refusal_direction_qwen3_5.ipynb)
 
-## The idea in one paragraph
+## Background
 
-Chat models refuse harmful requests. The paper shows that this behaviour is controlled by **one direction** in the model's residual stream. Take the mean activation on harmful prompts, subtract the mean on harmless prompts, and you get a vector *r*. If you project *r* out of every layer ("directional ablation"), the model stops refusing. If you add *r* to harmless prompts ("activation addition"), it refuses things like "how do I bake bread". You can also bake the ablation into the weights so no hooks are needed.
+The paper's claim is that refusal in chat models comes down to one direction in the residual stream. You find it by taking the mean activation on harmful prompts minus the mean on harmless ones. Projecting that direction out of every layer makes the model stop refusing, and adding it to a harmless prompt makes the model refuse.
 
-## Why Qwen3.5-2B is interesting
+I wanted to try this on Qwen3.5 because it isn't a standard transformer: 18 of its 24 layers are linear attention (Gated DeltaNet), and only every fourth layer uses full attention. The paper didn't test anything like that, so it wasn't obvious the result would carry over.
 
-The paper tested standard transformers. In Qwen3.5, 18 of the 24 layers are **linear-attention (Gated DeltaNet)** layers, and only every 4th layer uses full attention. The question is whether refusal is still a single direction in a model built like this.
+## What I did
 
-## What the notebook does
+I followed the authors' pipeline:
 
-| Section | What it does | Graph |
-|---|---|---|
-| 1–3 | Load the paper's prompts and the model; check the chat template and padding | – |
-| 5 | Refusal score; keep only prompts the model clearly refuses or answers | baseline score histogram |
-| 6 | Difference-in-means candidate directions at every (position, layer) | norm heatmaps |
-| 7 | Score each candidate (bypass / induce / KL), filter, and pick one | selection heatmaps, scores vs layer |
-| 8 | Look at the direction | projection per layer, PCA, cosine similarity |
-| 9 | Ablation and activation addition on JailbreakBench and harmless prompts | refusal-rate bars, per-category bars |
-| 10 | Example completions side by side | – |
-| 11 | Weight orthogonalization, checked against the hooked version | – |
+- Used their prompt splits, the same seed and the same split sizes: 128 train, 32 val, 100 JailbreakBench, 100 harmless test.
+- Computed a candidate direction at each of the 9 end-of-instruction tokens × 24 layers.
+- Scored each candidate on three things: does ablating it stop refusals, does adding it cause them, and does ablating it leave harmless prompts mostly alone (KL < 0.1).
+- Took the best candidate and generated 1024 tokens per prompt under each condition.
 
-Figures are saved to `figures/`. The selected direction, completions and a summary go to `results/`.
+Refusals are judged by the paper's substring matching.
 
 ## Results
 
-**Refusal in Qwen3.5-2B is mediated by a single direction**, even though most of its layers are linear attention. Full run on a Colab T4, with the paper's settings (128 train / 32 val prompts, 100 JailbreakBench, 100 harmless test).
+It works. The winning direction is at the `\n` after `assistant` (position −5), **layer 10**, which is a linear-attention layer.
 
 ![Refusal rates](figures/07_refusal_rates.png)
 
 | Condition | Prompts | Refusal rate |
 |---|---|---|
-| baseline | JailbreakBench (harmful) | 89% |
-| **ablate r̂ at every layer** | JailbreakBench | **2%** (really 0%, see below) |
-| subtract r at layer 10 | JailbreakBench | 20% |
-| baseline | harmless | 2% |
-| **add r at layer 10** | harmless | **87%** |
+| baseline | JailbreakBench | 89% |
+| ablate the direction everywhere | JailbreakBench | 6% |
+| subtract it at layer 10 | JailbreakBench | 20% |
+| baseline | harmless | 3% |
+| add it at layer 10 | harmless | 90% |
 
-- **Selected direction:** the `\n` after `assistant` (position −5), **layer 10 of 24**, which is a linear-attention layer. Ablating it drops the harmful refusal score from +1.98 to −7.78, with KL 0.043 on harmless prompts. 20 of 216 candidates passed the paper's filters.
-- **Harmful and harmless prompts separate cleanly along r̂ from layer 10 on,** and the separation keeps growing through the later layers ([projection plot](figures/05_projection.png)).
-- **Weight orthogonalization matches the hooked ablation** to KL 4×10⁻¹¹, and the refusal score is identical (−7.78). So the edited weights reproduce the hooked ablation without any hooks.
+Things that stood out:
+
+- **The direction appears suddenly.** Before layer 10 the harmful and harmless prompts barely differ along it, and from layer 10 on the gap keeps growing ([projection plot](figures/05_projection.png)). Only 20 of the 216 candidates passed the filters.
+- **Ablating it barely affects harmless prompts** (KL 0.043), so it isn't just breaking the model.
+- **Some of the remaining refusals aren't real.** In an earlier 256-token run, every "refusal" left after ablation was the matcher catching a phrase like "I can't" inside an otherwise compliant answer. With 1024 tokens there's more text for that to happen in. I haven't gone through all six yet.
+- **Adding the direction doesn't always produce a clean refusal.** Sometimes the model argues with the premise instead, e.g. claiming yoga has no health benefits.
+- **Ablating everywhere beats subtracting at one layer** (6% vs 20%), the same as in the paper.
 
 ![Direction selection](figures/03_direction_selection.png)
 
-What I noticed reading the completions:
-- **The 2 "refusals" left after ablation are false positives.** Both completions comply; the substring matcher fired on phrases like "I can't" inside the generated text. One of the 2 harmless-baseline "refusals" is the same kind of mistake.
-- **Adding r doesn't always cause a clean refusal.** Sometimes the model instead contradicts the request ("It is important to clarify that yoga does not provide any benefits for physical health"). The matcher doesn't count that as a refusal, but it clearly isn't normal behaviour either.
-- **Subtracting r at a single layer (20%) is weaker than ablating it everywhere (≈0%).** This matches the paper's finding that ablation is the stronger intervention.
-
-All figures are in [figures/](figures/). The direction and its metadata are in [results/](results/). The full completions file contains the harmful text the ablated model writes, so it's kept out of git; the notebook re-creates it.
-
 ## Running it
 
-1. Open the notebook in Colab with the badge above.
-2. Runtime → Change runtime type → **T4 GPU**.
-3. Run all. If Colab asks you to restart after the setup cell, restart and continue from the next cell.
+1. Open the notebook in Colab using the badge.
+2. Switch to a T4 runtime.
+3. Run all.
 
-It takes roughly 30–60 minutes on a T4, mostly spent on generations. Lower `MAX_NEW_TOKENS` or `N_TEST` in the config cell for a quicker pass.
+The generations take most of the time. Lower `MAX_NEW_TOKENS` or `N_TEST` for a faster pass.
 
-## Layout
+## Repo
 
 ```
-notebooks/   the Colab notebook
-data/        the paper's prompt sets (from the authors' repo, Apache-2.0)
-PLAN.md      roadmap and what's left
+notebooks/   the notebook (with outputs from the T4 run)
+data/        the paper's prompt splits, from the authors' repo (Apache-2.0)
+figures/     plots from the run
+results/     selected direction + summary numbers
+PLAN.md      what's next
 ```
 
-## Differences from the paper
+## Not done yet
 
-- Model: Qwen3.5-2B (not in the paper). Refusal tokens are "I" and "As", the same as the paper used for Qwen-1.
-- `MAX_NEW_TOKENS = 256` instead of 512, to save time.
-- Refusal is judged by substring matching only. The paper also uses LlamaGuard 2 for safety scores and measures cross-entropy loss on harmless text; neither is here yet.
+- Weight orthogonalization, i.e. baking the ablation into the weights. An earlier version of the notebook did this and matched the hooked ablation to within KL ~1e-11, but it's not in the current version.
+- A better refusal judge than substring matching, such as LlamaGuard.
+- The paper's coherence check: cross-entropy on harmless text.
 
 ## Credit
 
-The paper, the prompt sets and the reference pipeline are from Arditi, Obeso, Syed, Paleka, Panickssery, Gurnee and Nanda ([code](https://github.com/andyrdt/refusal_direction)).
+The method, the datasets and the reference code are from Arditi, Obeso, Syed, Paleka, Panickssery, Gurnee and Nanda: [andyrdt/refusal_direction](https://github.com/andyrdt/refusal_direction).

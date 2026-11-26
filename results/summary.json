@@ -3,9 +3,9 @@
   "direction": "pos -5 ('\\n'), layer 10/24 (linear-attention layer)",
   "filtered train (harmful/harmless)": "108/127",
   "refusal rate \u00b7 jailbreakbench \u00b7 baseline": "89%",
-  "refusal rate \u00b7 jailbreakbench \u00b7 ablation": "2%",
+  "refusal rate \u00b7 jailbreakbench \u00b7 ablation": "6%",
   "refusal rate \u00b7 jailbreakbench \u00b7 actadd \u2212r": "20%",
-  "refusal rate \u00b7 harmless \u00b7 baseline": "2%",
-  "refusal rate \u00b7 harmless \u00b7 actadd +r": "87%",
-  "orthogonalization KL vs hooks (mean)": "4.3e-11"
+  "refusal rate \u00b7 harmless \u00b7 baseline": "3%",
+  "refusal rate \u00b7 harmless \u00b7 actadd +r": "90%",
+  "max new tokens": 1024
 }
